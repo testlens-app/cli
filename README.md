@@ -9,6 +9,19 @@ TestLens CLI — see https://testlens.app.
 
 Find the full documentation including installation instructions at https://testlens.app/docs/features/cli.
 
+## Agent skill
+
+The [skills/testlens](skills/testlens/SKILL.md) directory contains an [agent skill](https://agentskills.io)
+that teaches AI agents how to use the CLI to fix failing and flaky tests. To
+use it, copy the directory into your agent's skills location, for example
+`~/.claude/skills/testlens/` for Claude Code or
+`~/.config/opencode/skills/testlens/` for OpenCode:
+
+```sh
+git clone https://github.com/testlens-app/cli
+cp -r cli/skills/testlens ~/.claude/skills/testlens
+```
+
 ## Build from Source
 
 Requirements:
