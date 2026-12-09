@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.testlens.cli.client.model.BuildEnvironment;
 import app.testlens.cli.client.model.FlakeResponse;
+import app.testlens.cli.client.model.PullRequestLink;
 import app.testlens.cli.client.model.TestExecutionResponse;
 import app.testlens.cli.tui.controller.FlakesController;
 import app.testlens.cli.tui.model.TestInfo;
@@ -91,6 +92,20 @@ class FlakesViewTest {
 
         assertThat(render(new FlakesView(controller, TEST, null, null, null)))
             .contains("No flakes of this test in the last 30 days.");
+    }
+
+    @Test
+    void shows_the_pull_request_of_the_selected_flake() {
+        var flake = flake("0123456789", ":core:test");
+        var url = "https://github.com/some-org/some-repo/pull/12";
+        flake.getExecutions()
+            .forEach(
+                execution -> execution.pullRequest(new PullRequestLink().number(12).htmlUrl(url).mergeQueue(true))
+            );
+        var controller = new FlakesController(new FocusManager(), TEST, List.of(flake));
+
+        assertThat(render(new FlakesView(controller, TEST, null, null, null)))
+            .contains("PR:   " + url + " (merge queue)");
     }
 
     @Test

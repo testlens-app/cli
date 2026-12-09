@@ -85,7 +85,8 @@ public final class FlakesView implements ScreenRouter.Screen {
     ) {
         this.controller = controller;
         this.title = test.displayName() + " · test " + test.id() + filterSuffix(branch, workUnit, job);
-        this.details = new FlakeDetailsView(controller.detailsController(), controller.model());
+        this.details =
+            new FlakeDetailsView(controller.detailsController(), controller.model(), controller::selectedPullRequest);
         this.table = table()
             .id(VIEW_ID)
             .title("Flakes")

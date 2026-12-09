@@ -14,6 +14,7 @@ import app.testlens.cli.client.ApiClient;
 import app.testlens.cli.client.model.BuildEnvironment;
 import app.testlens.cli.client.model.FlakeResponse;
 import app.testlens.cli.client.model.Link;
+import app.testlens.cli.client.model.PullRequestLink;
 import app.testlens.cli.client.model.TestExecutionResponse;
 import app.testlens.cli.client.model.TestLinks;
 import app.testlens.cli.client.model.TestResponse;
@@ -33,6 +34,7 @@ class FlakesCommandTest {
     private static final String FLAKES_PATH = TEST_PATH + "/flakes";
 
     private static final String JOB_URL = "https://github.com/some-org/some-repo/actions/runs/1/job/101";
+    private static final String PR_URL = "https://github.com/some-org/some-repo/pull/12";
 
     private static final ObjectMapper OBJECT_MAPPER = ApiClient.createDefaultObjectMapper();
 
@@ -83,9 +85,9 @@ class FlakesCommandTest {
             "   newest flake first, executions in chronological order",
             "",
             "  1. 0123456 @ main · :core:test · CI / build",
-            "      1. FAILED (2026-01-02 03:04:05Z - 03:04:07Z (2s), see " + JOB_URL + ")",
+            "      1. FAILED (2026-01-02 03:04:05Z - 03:04:07Z (2s), see " + JOB_URL + ", PR " + PR_URL + ")",
             "         java.lang.AssertionError: boom",
-            "      2. SUCCESSFUL (2026-01-02 04:04:05Z - 04:04:07Z (2s))"
+            "      2. SUCCESSFUL (2026-01-02 04:04:05Z - 04:04:07Z (2s), PR " + PR_URL + " (merge queue))"
         );
     }
 
@@ -113,9 +115,9 @@ class FlakesCommandTest {
             "",
             "  1. 0123456 @ main · :core:test · CI / build",
             "     Linux 6.8.0-45-generic · amd64 · Java 21.0.5 · Gradle 8.12",
-            "      1. FAILED (2026-01-02 03:04:05Z - 03:04:07Z (2s), see " + JOB_URL + ")",
+            "      1. FAILED (2026-01-02 03:04:05Z - 03:04:07Z (2s), see " + JOB_URL + ", PR " + PR_URL + ")",
             "         java.lang.AssertionError: boom",
-            "      2. SUCCESSFUL (2026-01-02 04:04:05Z - 04:04:07Z (2s))"
+            "      2. SUCCESSFUL (2026-01-02 04:04:05Z - 04:04:07Z (2s), PR " + PR_URL + " (merge queue))"
         );
     }
 
@@ -176,9 +178,11 @@ class FlakesCommandTest {
             .workUnit(workUnit)
             .executions(
                 List.of(
-                    execution(TestExecutionResponse.OutcomeEnum.SUCCESSFUL, "2026-01-02T04:04:05Z", sha, workUnit),
+                    execution(TestExecutionResponse.OutcomeEnum.SUCCESSFUL, "2026-01-02T04:04:05Z", sha, workUnit)
+                        .pullRequest(new PullRequestLink().number(12).htmlUrl(PR_URL).mergeQueue(true)),
                     execution(TestExecutionResponse.OutcomeEnum.FAILED, "2026-01-02T03:04:05Z", sha, workUnit)
                         .htmlUrl(JOB_URL)
+                        .pullRequest(new PullRequestLink().number(12).htmlUrl(PR_URL).mergeQueue(false))
                         .stackTrace("java.lang.AssertionError: boom")
                 )
             );
