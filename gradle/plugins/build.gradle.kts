@@ -57,8 +57,7 @@ dependencies {
 
 buildParameters {
     enumeration("api") {
-        description = "The API version to use for generating the API client"
+        description = "The API to use for generating the API client; if not set, the checked-in OpenAPI spec snapshot is used"
         values.addAll("stable", "dev", "local")
-        defaultValue = "stable"
     }
 }
