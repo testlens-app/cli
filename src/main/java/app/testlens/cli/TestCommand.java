@@ -269,9 +269,16 @@ public class TestCommand implements Callable<Integer> {
             : ", see " + (ansi.enabled()
                 ? link(styled(ansi, "job", Style.underline), htmlUrl)
                 : htmlUrl);
+        var pullRequest = execution.getPullRequest();
+        var forPullRequest = pullRequest == null
+            ? ""
+            : ", PR " + (ansi.enabled()
+                ? link(styled(ansi, "#" + pullRequest.getNumber(), Style.underline), pullRequest.getHtmlUrl())
+                : pullRequest.getHtmlUrl()) + (pullRequest.getMergeQueue() ? " (merge queue)" : "");
         out.println(
             indent + number + ". " + styled(ansi, outcome.toString(), color(outcome)) + " ("
-                + TimeFormat.formatTime(execution.getStartTime(), execution.getDurationMillis()) + seeJob + ")"
+                + TimeFormat.formatTime(execution.getStartTime(), execution.getDurationMillis()) + seeJob
+                + forPullRequest + ")"
         );
         if (withWhere) {
             var job = execution.getJob();

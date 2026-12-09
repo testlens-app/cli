@@ -6,6 +6,7 @@ import static java.util.Comparator.comparing;
 import app.testlens.cli.client.model.ExecutedTest;
 import app.testlens.cli.client.model.Execution;
 import app.testlens.cli.client.model.FlakeResponse;
+import app.testlens.cli.client.model.PullRequestLink;
 import app.testlens.cli.client.model.TestExecutionResponse;
 import app.testlens.cli.tui.model.PrTuiModel;
 import app.testlens.cli.tui.model.TestInfo;
@@ -17,6 +18,7 @@ import dev.tamboui.tui.event.KeyEvent;
 import dev.tamboui.widgets.table.TableState;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Input handling of the flakes screen: the flakes table and the tabbed details pane of the PR TUI, which shows the
@@ -82,6 +84,11 @@ public final class FlakesController {
 
     public List<FlakeResponse> flakes() {
         return flakes;
+    }
+
+    /** The pull request the selected flake's build ran for: its executions share the commit, so also the PR. */
+    public @Nullable PullRequestLink selectedPullRequest() {
+        return selectedIndex < 0 ? null : flakes.get(selectedIndex).getExecutions().getFirst().getPullRequest();
     }
 
     /** The flakes as presented to the details pane, index-aligned with {@link #flakes()}. */
