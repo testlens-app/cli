@@ -48,7 +48,7 @@ dependencies {
         }
         implementation("com.github.jknack:handlebars") {
             version {
-                require("4.5.8")
+                require("4.6.0")
             }
             because("workaround for CVE-2026-55760")
         }
