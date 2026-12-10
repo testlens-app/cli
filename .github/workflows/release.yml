@@ -81,6 +81,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+          # A PAT is required because pushes and PRs made with GITHUB_TOKEN do not trigger CI.
+          token: ${{ secrets.HOMEBREW_UPDATE_PAT }}
           persist-credentials: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -113,9 +115,33 @@ jobs:
           fi
           ruby -c Formula/testlens.rb > /dev/null
       - name: commit Homebrew formula update
+        id: commit_formula
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/testlens.rb
-          git diff --cached --quiet || git commit -m "chore: update Homebrew formula to ${GITHUB_REF_NAME#v} [skip ci]"
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "No formula changes; skipping commit and PR"
+            exit 0
+          fi
+          git commit -m "chore: update Homebrew formula to ${GITHUB_REF_NAME#v}"
+          git checkout -b homebrew/formula-update
+          git push --force origin homebrew/formula-update
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+      - name: open Homebrew formula update PR
+        if: steps.commit_formula.outputs.committed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_UPDATE_PAT }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          head="homebrew/formula-update"
+          if [ -z "$(gh pr list --head "$head" --state open --json id -q '.[].id')" ]; then
+            gh pr create \
+              --base main \
+              --head "$head" \
+              --title "chore: update Homebrew formula to ${version}" \
+              --body "Updates the Homebrew formula for the ${GITHUB_REF_NAME} release."
+          fi
+          if [ "$(gh pr view "$head" --json autoMergeRequest -q '.autoMergeRequest')" = "null" ]; then
+            gh pr merge --auto --squash "$head"
+          fi
