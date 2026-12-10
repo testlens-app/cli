@@ -38,4 +38,23 @@ class TimeFormatTest {
     void formats_start_end_and_duration(String start, Long durationMillis, String expected) {
         assertThat(TimeFormat.formatTime(OffsetDateTime.parse(start), durationMillis)).isEqualTo(expected);
     }
+
+    @ParameterizedTest
+    @CsvSource(
+        textBlock = """
+                    -5,      just now
+                    0,       just now
+                    59,      just now
+                    60,      1 minute ago
+                    3599,    59 minutes ago
+                    3600,    1 hour ago
+                    7300,    2 hours ago
+                    86399,   23 hours ago
+                    86400,   1 day ago
+                    864000,  10 days ago
+                    """
+    )
+    void formats_elapsed_time(long seconds, String expected) {
+        assertThat(TimeFormat.formatAgo(java.time.Duration.ofSeconds(seconds))).isEqualTo(expected);
+    }
 }

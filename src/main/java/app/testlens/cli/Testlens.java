@@ -11,6 +11,7 @@ import picocli.CommandLine.Command;
     name = "testlens",
     mixinStandardHelpOptions = true,
     subcommands = { PrCommand.class, TestCommand.class, FlakesCommand.class, StatisticsCommand.class,
+        StatusCommand.class,
         CompletionCommand.class, },
     versionProvider = Testlens.VersionResourceReader.class
 )

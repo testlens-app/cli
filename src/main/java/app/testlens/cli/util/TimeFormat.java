@@ -28,6 +28,24 @@ public final class TimeFormat {
             + " (" + duration + ")";
     }
 
+    /** Formats an elapsed time in its largest unit, e.g. {@code 2 hours ago}; under a minute is {@code just now}. */
+    public static String formatAgo(Duration elapsed) {
+        if (elapsed.toMinutes() < 1) {
+            return "just now"; // also covers negative durations caused by clock skew
+        }
+        if (elapsed.toHours() < 1) {
+            return ago(elapsed.toMinutes(), "minute");
+        }
+        if (elapsed.toDays() < 1) {
+            return ago(elapsed.toHours(), "hour");
+        }
+        return ago(elapsed.toDays(), "day");
+    }
+
+    private static String ago(long value, String unit) {
+        return value + " " + unit + (value == 1 ? "" : "s") + " ago";
+    }
+
     static String formatDuration(long millis) {
         if (millis == 0) {
             return "0ms";
