@@ -3,6 +3,7 @@ package app.testlens.cli;
 
 import static app.testlens.cli.CommandSupport.apiClient;
 import static app.testlens.cli.CommandSupport.filterSuffix;
+import static app.testlens.cli.CommandSupport.printMoreExist;
 import static app.testlens.cli.CommandSupport.resolveRepo;
 import static app.testlens.cli.util.Console.clearProgress;
 import static app.testlens.cli.util.Console.diffLine;
@@ -113,9 +114,17 @@ public class TestCommand implements Callable<Integer> {
     ) throws Exception {
         try {
             showProgress(out, ansi, "Searching tests...");
-            var tests = api.searchTests(owner, repoName, uniqueId, query, null, null);
+            var response = api.searchTestsWithHttpInfo(owner, repoName, uniqueId, query, null, null);
+            var tests = response.getData() == null ? List.<TestResponse>of() : response.getData();
             clearProgress(out, ansi);
             printSearchResults(out, ansi, tests);
+            printMoreExist(
+                out,
+                ExecutionsLoader.hasRelNext(response.getHeaders()),
+                tests.size(),
+                "tests",
+                "Refine the search."
+            );
             return 0;
         } catch (ApiException e) {
             clearProgress(out, ansi);
@@ -147,6 +156,13 @@ public class TestCommand implements Callable<Integer> {
                 var executions = loader.first();
                 clearProgress(out, ansi);
                 printTest(out, ansi, info, filters.branch, filters.workUnit, filters.job, executions.executions());
+                printMoreExist(
+                    out,
+                    executions.hasMore(),
+                    executions.executions().size(),
+                    "executions",
+                    "Narrow with --branch, --task or --job."
+                );
             }
             return 0;
         } catch (ApiException e) {

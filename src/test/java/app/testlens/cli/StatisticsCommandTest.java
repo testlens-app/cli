@@ -71,6 +71,34 @@ class StatisticsCommandTest {
     }
 
     @Test
+    void says_when_more_entries_exist() {
+        wireMock.stubFor(
+            get(urlPathEqualTo(FLAKINESS_PATH)).willReturn(
+                json(
+                    List.of(
+                        statistic(1729, "NetworkTests", "connects()", ":core:test", 20L, 200L, 10, Severity.HIGH, 1L)
+                    )
+                )
+                    .withHeader("Link", "<https://api.example/next?page=2>; rel=\"next\"")
+            )
+        );
+
+        var result = run(
+            "statistics",
+            "flakiness",
+            "--repo",
+            REPO,
+            "--token",
+            "good",
+            "--mode=cli",
+            "--base-url",
+            wireMock.baseUrl()
+        );
+
+        assertThat(result.stdout()).endsWith("\n\nShowing the first 1 entries; more exist. They are the flakiest.\n");
+    }
+
+    @Test
     void prints_the_requested_branch() {
         stubFlakiness(statistic(1729, "NetworkTests", "connects()", ":core:test", 20L, 200L, 10, Severity.HIGH, 1L));
 
