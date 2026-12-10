@@ -2,7 +2,6 @@
 package app.testlens.cli;
 
 import static app.testlens.cli.CommandSupport.apiClient;
-import static app.testlens.cli.CommandSupport.isInteractiveTerminal;
 import static app.testlens.cli.CommandSupport.resolveRepo;
 import static app.testlens.cli.util.Console.clearProgress;
 import static app.testlens.cli.util.Console.showProgress;
@@ -22,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Help.Ansi.Style;
+import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Spec;
@@ -56,46 +56,21 @@ public class StatisticsCommand {
         @Nullable
         String branch;
 
-        @Option(
-            names = "--repo",
-            description = "Repository as owner/repo (defaults to the GitHub remote 'origin' of the current directory)"
-        )
-        @Nullable
-        String repo;
+        @Mixin
+        ApiOptions apiOptions = new ApiOptions();
 
-        @Option(
-            names = "--token",
-            description = "GitHub access token (defaults to $GITHUB_TOKEN or $GH_TOKEN)",
-            defaultValue = "${env:GITHUB_TOKEN:-${env:GH_TOKEN}}"
-        )
-        @Nullable
-        String token;
-
-        @Option(
-            names = "--mode",
-            description = "Output mode: ${COMPLETION-CANDIDATES} (default: ${DEFAULT-VALUE}, uses the TUI in an interactive terminal)",
-            defaultValue = "auto"
-        )
-        Mode mode = Mode.AUTO;
-
-        @Option(
-            names = "--base-url",
-            description = "API base URL",
-            defaultValue = "https://api.testlens.app",
-            hidden = true
-        )
-        @Nullable
-        String baseUrl;
+        @Mixin
+        ModeOption modeOption = new ModeOption();
 
         @Override
         public Integer call() throws Exception {
             var out = requireNonNull(spec).commandLine().getOut();
             var err = spec.commandLine().getErr();
-            if (token == null || token.isBlank()) {
+            if (apiOptions.token == null || apiOptions.token.isBlank()) {
                 err.println("No GitHub token provided (use --token or set GITHUB_TOKEN)");
                 return 2;
             }
-            var ownerAndRepo = resolveRepo(repo);
+            var ownerAndRepo = resolveRepo(apiOptions.repo);
             if (ownerAndRepo == null || ownerAndRepo.length != 2) {
                 err.println("Cannot determine repository (use --repo owner/repo)");
                 return 2;
@@ -103,10 +78,10 @@ public class StatisticsCommand {
             var owner = ownerAndRepo[0];
             var repoName = ownerAndRepo[1];
             var ansi = spec.commandLine().getColorScheme().ansi();
-            var apiClient = apiClient(token, requireNonNull(baseUrl));
+            var apiClient = apiClient(apiOptions.token, requireNonNull(apiOptions.baseUrl));
             try {
                 var api = new StatisticsApi(apiClient);
-                var tui = mode == Mode.TUI || (mode == Mode.AUTO && isInteractiveTerminal());
+                var tui = modeOption.useTui();
                 showProgress(out, ansi, "Fetching statistics...");
                 var statistics = api.getFlakinessStatistics(owner, repoName, branch, null, null);
                 clearProgress(out, ansi);
@@ -131,12 +106,6 @@ public class StatisticsCommand {
                 );
                 return 1;
             }
-        }
-
-        enum Mode {
-            AUTO,
-            TUI,
-            CLI
         }
     }
 

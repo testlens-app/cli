@@ -3,7 +3,6 @@ package app.testlens.cli;
 
 import static app.testlens.cli.CommandSupport.apiClient;
 import static app.testlens.cli.CommandSupport.filterSuffix;
-import static app.testlens.cli.CommandSupport.isInteractiveTerminal;
 import static app.testlens.cli.CommandSupport.resolveRepo;
 import static app.testlens.cli.util.Console.clearProgress;
 import static app.testlens.cli.util.Console.diffLine;
@@ -27,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Help.Ansi.Style;
+import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
@@ -63,51 +63,14 @@ public class TestCommand implements Callable<Integer> {
     @Nullable
     String query;
 
-    @Option(
-        names = "--branch",
-        description = "Only executions on this branch; PR builds count toward their target branch"
-    )
-    @Nullable
-    String branch;
+    @Mixin
+    ApiOptions apiOptions = new ApiOptions();
 
-    @Option(names = { "--task", "--project" }, description = "Only executions for this task/project")
-    @Nullable
-    String workUnit;
+    @Mixin
+    ModeOption modeOption = new ModeOption();
 
-    @Option(names = "--job", description = "Only executions of this job, e.g. CI / build")
-    @Nullable
-    String job;
-
-    @Option(
-        names = "--repo",
-        description = "Repository as owner/repo (defaults to the GitHub remote 'origin' of the current directory)"
-    )
-    @Nullable
-    String repo;
-
-    @Option(
-        names = "--token",
-        description = "GitHub access token (defaults to $GITHUB_TOKEN or $GH_TOKEN)",
-        defaultValue = "${env:GITHUB_TOKEN:-${env:GH_TOKEN}}"
-    )
-    @Nullable
-    String token;
-
-    @Option(
-        names = "--mode",
-        description = "Output mode: ${COMPLETION-CANDIDATES} (default: ${DEFAULT-VALUE}, uses the TUI in an interactive terminal)",
-        defaultValue = "auto"
-    )
-    Mode mode = Mode.AUTO;
-
-    @Option(
-        names = "--base-url",
-        description = "API base URL",
-        defaultValue = "https://api.testlens.app",
-        hidden = true
-    )
-    @Nullable
-    String baseUrl;
+    @Mixin
+    FilterOptions filters = new FilterOptions();
 
     @Override
     public Integer call() throws Exception {
@@ -121,11 +84,11 @@ public class TestCommand implements Callable<Integer> {
             err.println("Provide a test id, or search tests with --unique-id or --query");
             return 2;
         }
-        if (token == null || token.isBlank()) {
+        if (apiOptions.token == null || apiOptions.token.isBlank()) {
             err.println("No GitHub token provided (use --token or set GITHUB_TOKEN)");
             return 2;
         }
-        var ownerAndRepo = resolveRepo(repo);
+        var ownerAndRepo = resolveRepo(apiOptions.repo);
         if (ownerAndRepo == null || ownerAndRepo.length != 2) {
             err.println("Cannot determine repository (use --repo owner/repo)");
             return 2;
@@ -133,7 +96,7 @@ public class TestCommand implements Callable<Integer> {
         var owner = ownerAndRepo[0];
         var repoName = ownerAndRepo[1];
         var ansi = spec.commandLine().getColorScheme().ansi();
-        var api = new TestsApi(apiClient(token, requireNonNull(baseUrl)));
+        var api = new TestsApi(apiClient(apiOptions.token, requireNonNull(apiOptions.baseUrl)));
         if (id == null) {
             return searchTests(out, ansi, api, err, owner, repoName);
         }
@@ -170,19 +133,20 @@ public class TestCommand implements Callable<Integer> {
         long testId
     ) throws Exception {
         try {
-            var tui = mode == Mode.TUI || (mode == Mode.AUTO && isInteractiveTerminal());
+            var tui = modeOption.useTui();
             showProgress(out, ansi, "Fetching test...");
             var test = api.getTest(owner, repoName, testId);
             clearProgress(out, ansi);
             var info = TestInfo.of(test);
-            var loader = new ExecutionsLoader(api, owner, repoName, testId, branch, workUnit, job);
+            var loader =
+                new ExecutionsLoader(api, owner, repoName, testId, filters.branch, filters.workUnit, filters.job);
             if (tui) {
-                TestExecutionsTui.run(info, loader, branch, workUnit, job);
+                TestExecutionsTui.run(info, loader, filters.branch, filters.workUnit, filters.job);
             } else {
                 showProgress(out, ansi, "Fetching executions...");
                 var executions = loader.first();
                 clearProgress(out, ansi);
-                printTest(out, ansi, info, branch, workUnit, job, executions.executions());
+                printTest(out, ansi, info, filters.branch, filters.workUnit, filters.job, executions.executions());
             }
             return 0;
         } catch (ApiException e) {
@@ -318,11 +282,5 @@ public class TestCommand implements Callable<Integer> {
             case FAILED -> Style.fg_red;
             case SKIPPED, MUTED, ABORTED -> Style.fg_yellow;
         };
-    }
-
-    enum Mode {
-        AUTO,
-        TUI,
-        CLI
     }
 }
