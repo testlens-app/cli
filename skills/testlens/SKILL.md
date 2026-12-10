@@ -4,7 +4,7 @@ description: |
   Query test results that TestLens collected from GitHub Actions with the
   testlens CLI. Use when fixing failing tests reported on a pull request,
   triaging, ranking, or fixing flaky tests, or looking up a test's execution
-  history. Covers testlens pr, statistics flakiness, test, and flakes.
+  history. Covers testlens status, pr, statistics flakiness, test, and flakes.
 ---
 # TestLens CLI
 
@@ -21,8 +21,8 @@ https://testlens.app/docs/features/cli
 ## Check that the installation is current
 
 If `testlens --help` does not list all of the commands used here (`pr`,
-`statistics`, `test`, `flakes`), the installed CLI predates this skill:
-compare `testlens --version` with the latest release on the
+`statistics`, `status`, `test`, `flakes`), the installed CLI predates this
+skill: compare `testlens --version` with the latest release on the
 [release page](https://github.com/testlens-app/cli/releases/latest) and tell
 the user if it needs an update. How to update depends on how the CLI was
 installed — see the
@@ -31,37 +31,54 @@ update the installation unless the user asks for it.
 
 ## Check availability first
 
-The skill may trigger in any repository, but only repositories that run tests
-through the `setup-testlens` GitHub Action have TestLens data. Probe with the
-cheapest command, from the clone (or with an explicit `--repo`):
+The skill may trigger in any repository, but TestLens only has data for
+repositories that are set up: the GitHub App installed, an active plan, and
+workflows that run the `setup-testlens` action.
+
+Determine the repository to query before anything else: contributors almost
+always work in a fork, and a fork has no TestLens data of its own — TestLens
+captures the builds of the upstream repository, whose workflows run
+`setup-testlens`. `gh repo view --json isFork,parent` identifies the
+situation: if `isFork` is true, pass `--repo <parent.nameWithOwner>` to every
+testlens command. Pull request numbers also belong to the upstream, so this
+applies to `testlens pr` as well. In a fork of junit-team/junit-framework,
+query junit-team/junit-framework, not your own fork.
+
+Then ask the repository's state (from the clone, or with an explicit
+`--repo`):
 
 ```sh
-GH_TOKEN="$(gh auth token)" testlens statistics flakiness --mode CLI
+GH_TOKEN="$(gh auth token)" testlens status
 ```
 
-- `Repository not found` — the repository has no TestLens data (or the token
-  lacks access, which the CLI cannot distinguish). If the repository is a
-  fork, retry against its upstream (`gh repo view <owner/repo> --json
-  isFork,parent`): a fork has no TestLens data of its own, its upstream
-  usually does. Otherwise, do not use testlens here; fall back to the GitHub
-  Actions logs, e.g. via `gh run view --log-failed`.
-- `No flaky or failing tests.` — nothing is flaky or failing. Also returned
-  when the repository was just onboarded and its workflows do not run
-  `setup-testlens` yet, so this does not prove that data was collected.
-- A ranked list — data is available, and these are the flakiest tests.
+The first line names the state, and the exit code is 0 only for `active`:
+
+- `active` — TestLens is receiving data; use the commands below. The output
+  also shows since when data has arrived and when the last test session
+  started, so you can tell whether recent runs are already covered.
+- `awaiting data` — the app is installed, but no test data has arrived: the
+  workflows do not run `setup-testlens` (yet). There is nothing to query;
+  tell the user, the output names the next step.
+- `not installed`, `suspended`, or `no active plan` — TestLens cannot work
+  here; tell the user, the output names the next step.
+- `Repository not found or not accessible with this token` — the token
+  cannot read the repository, or it does not exist. If the fork check above
+  was skipped, do it now — querying the upstream is the likely fix.
+  Otherwise, do not use testlens here; fall back to the GitHub Actions
+  logs, e.g. via `gh run view --log-failed`.
 
 Note that `Pull request not found` from `testlens pr` is ambiguous: the
-repository may lack TestLens data, or the PR number may be wrong. Probe with
-`statistics flakiness` before concluding anything. On an onboarded repository,
-`pr` can still report `Tests: 0 executed` or `Jobs: 0/0 completed` for commits
+repository may have no TestLens data, or the PR number may be wrong. Run
+`testlens status` to rule the first out. On an onboarded repository, `pr`
+can still report `Tests: 0 executed` or `Jobs: 0/0 completed` for commits
 whose builds ran no tests.
 
 ## Always pass these options
 
 | Option | Purpose |
 |---|---|
-| `--mode CLI` | Plain text on stdout. Without it, the CLI starts a full-screen interactive TUI when the session has a terminal, which hangs. Always pass this. |
-| `--repo owner/repo` | Repository to query, e.g. `junit-team/junit-framework`. Defaults to the `origin` remote of the current directory. |
+| `--mode CLI` | Plain text on stdout. Without it, the CLI starts a full-screen interactive TUI when the session has a terminal, which hangs. Always pass this — except for `status`, which has no `--mode` and always prints plain text. |
+| `--repo owner/repo` | Repository to query, e.g. `junit-team/junit-framework`. Defaults to the `origin` remote of the current directory — in a fork, that is the fork; pass the upstream (see "Check availability first"). |
 | `--token <token>` | GitHub token with read access to the repository. Defaults to `$GITHUB_TOKEN`, then `$GH_TOKEN`. Prefer the environment variable: a token passed as `--token` is exposed in the process list. |
 
 ```sh
@@ -162,17 +179,23 @@ test's outcome flipped after retries: 🟡 under 5%, 🟠 5–10%, 🔴 10% or m
 Each entry's meta line carries the work unit, the job,
 `flaky <flipped>/<executions> (<percent>%)`, the number of builds that failed
 outright, and the internal `test <id>` for the drill-down commands. Empty
-output prints `No flaky or failing tests.` Tests that consistently fail and
-never pass are absent from this ranking — it ranks flakiness, not breakage.
+output prints `No flaky or failing tests.` Truncated output ends with
+`Showing the first <n> entries; more exist. They are the flakiest.` — the
+ranking is already ordered, so the omitted entries are the less flaky ones.
+Tests that consistently fail and never pass are absent from this ranking —
+it ranks flakiness, not breakage.
 
 ### `testlens test [<id> | --query <text> | --unique-id <uid>]` — a test's executions
 
 - `testlens test <id>` prints the test with its unique ID and its recent
   non-successful executions, newest first; successful runs are omitted. CLI
-  mode prints the first page only — use `flakes` for the complete flip
-  history. Without data it prints `No failed executions in the last 30 days.`
+  mode prints the first page only and ends with `Showing the first <n>
+  executions; more exist. Narrow with --branch, --task or --job.` when more
+  exist — refine with those filters instead of paging. Without data it
+  prints `No failed executions in the last 30 days.`
 - `testlens test --query <text>` matches unique ID and display names
-  case-insensitively and prints `test <id>` per match.
+  case-insensitively and prints `test <id>` per match. Truncated results end
+  with `Showing the first <n> tests; more exist. Refine the search.`
 - `testlens test --unique-id <uid>` prints the single test whose unique ID
   matches exactly.
 - `--branch`, `--task` (alias `--project`), and `--job` filter the
@@ -187,11 +210,27 @@ The FAILED entry holds the error, the SUCCESSFUL entry proves the same code
 can pass. Prints `No flakes in the last 30 days.` when empty. `--branch`,
 `--task`, and `--job` filter like in `test`.
 
+### `testlens status` — is TestLens active on a repository?
+
+Prints `<owner>/<repo>: <state>` with the state `not installed`, `suspended`,
+`no active plan`, `awaiting data` (installed, but no workflow runs
+`setup-testlens` yet), or `active`, followed by the next step to fix anything
+missing; for `active`, since when data has arrived and when the last test
+session started. Exits 0 only for `active`, 1 otherwise — probe repositories
+with it (see "Check availability first"). Takes `--repo` and `--token` like
+the other commands, but no `--mode`: it always prints plain text.
+
 ## Errors and limits
 
 - Data covers the last 30 days. `No ... in the last 30 days.` is an empty
   result, not an error.
-- Exit codes: 0 success, 1 request failed, 2 usage error. Errors go to stderr:
+- `test`, `test --query`, and `statistics flakiness` print only the first
+  page of a large result and end with `Showing the first <n> ...; more
+  exist.` Do not try to page: further refine the query (`--branch`,
+  `--task`, `--job`, a more specific search) — the flakiness ranking shows
+  the flakiest entries first.
+- Exit codes: 0 success, 1 request failed, 2 usage error. `status` exits 1
+  for every non-active state as well. Errors go to stderr:
   `Invalid GitHub token` (401), `Pull request not found` (also when the
   repository has no TestLens data), `Repository not found`, `No GitHub token
   provided`, `Cannot determine repository`.
