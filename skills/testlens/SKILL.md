@@ -2,9 +2,10 @@
 name: testlens
 description: |
   Query test results that TestLens collected from GitHub Actions with the
-  testlens CLI. Use when fixing failing tests reported on a pull request,
-  triaging, ranking, or fixing flaky tests, or looking up a test's execution
-  history. Covers testlens status, pr, statistics flakiness, test, and flakes.
+  testlens CLI. Use when onboarding a repository to TestLens, fixing failing
+  tests reported on a pull request, triaging, ranking, or fixing flaky tests,
+  or looking up a test's execution history. Covers testlens status, pr,
+  statistics flakiness, test, and flakes.
 ---
 # TestLens CLI
 
@@ -58,9 +59,10 @@ The first line names the state, and the exit code is 0 only for `active`:
   started, so you can tell whether recent runs are already covered.
 - `awaiting data` — the app is installed, but no test data has arrived: the
   workflows do not run `setup-testlens` (yet). There is nothing to query;
-  tell the user, the output names the next step.
+  continue with the onboarding workflow below.
 - `not installed`, `suspended`, or `no active plan` — TestLens cannot work
-  here; tell the user, the output names the next step.
+  here yet; continue with the onboarding workflow below. The output names
+  the step that is missing.
 - `Repository not found or not accessible with this token` — the token
   cannot read the repository, or it does not exist. If the fork check above
   was skipped, do it now — querying the upstream is the likely fix.
@@ -86,6 +88,43 @@ GH_TOKEN="$(gh auth token)" testlens pr 42 --repo junit-team/junit-framework --m
 ```
 
 ## Workflows
+
+### Onboard a repository into TestLens
+
+`status` reported a state other than `active` (see "Check availability
+first"). Carry out every step you can yourself; only installing the GitHub
+app needs the user.
+
+1. Check the build requirements by reading the build files: Gradle 7.3+ or
+   Maven Surefire/Failsafe 3.0.0+, a test framework on JUnit Platform 5.8+
+   (JUnit Jupiter, JUnit Vintage, Spock, KoTest, Cucumber, TestNG engine),
+   and Java 8+. Report any requirement that is not met and stop.
+2. Ask the user to install the TestLens GitHub app — or add the repository
+   to their existing installation — and to choose a plan in the
+   [GitHub Marketplace](https://github.com/marketplace/testlens-app). You
+   cannot do this step: `status` tells you which of `not installed`,
+   `suspended`, or `no active plan` applies, so the user knows what to do;
+   re-run it afterwards to confirm.
+3. Add the `testlens-app/setup-testlens` action to the workflows that run
+   tests (`.github/workflows/*.yml`). Pin it the way the file pins its
+   other actions — major tag (`@v1`), full version (`@v1.10.2`), or full
+   commit SHA with a version comment (`@<sha> # v1.10.2`; resolve the
+   current `v1` tag to its commit SHA with
+   `gh api repos/testlens-app/setup-testlens/commits/v1 --jq .sha`).
+   Default to `@v1` when the file has no pins to follow:
+   - Gradle: right after `gradle/actions/setup-gradle`, before the step
+     that runs the build. The action writes an init script into
+     `$GRADLE_USER_HOME/init.d` that instruments all `Test` tasks; if the
+     build runs inside a container, `$GRADLE_USER_HOME` must be mounted
+     into it.
+   - Maven: right after `actions/setup-java`, before the first `mvn` call
+     that runs tests. The action expects the root parent POM in the
+     repository root and adds a profile that instruments surefire and
+     failsafe.
+4. Commit and push so the workflow runs, then wait for it to finish (e.g.
+   `gh run watch`). Confirm the onboarding with `testlens status`: it must
+   report `active`, and the last test session should be the run you just
+   triggered. Only now is there data for the other workflows.
 
 ### Fix the failing tests of a pull request
 
