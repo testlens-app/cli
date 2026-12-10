@@ -6,3 +6,4 @@
 build
 
 result
+.pre-commit-config.yaml
