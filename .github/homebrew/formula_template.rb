@@ -29,7 +29,7 @@ class Testlens < Formula
   end
 
   def install
-    bin.install "testlens-#{version}/testlens"
+    bin.install "testlens"
   end
 
   test do
