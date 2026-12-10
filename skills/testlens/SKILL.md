@@ -18,6 +18,17 @@ The target repository does not have to be cloned or checked out; every command
 accepts repository and token explicitly. Full documentation:
 https://testlens.app/docs/features/cli
 
+## Check that the installation is current
+
+If `testlens --help` does not list all of the commands used here (`pr`,
+`statistics`, `test`, `flakes`), the installed CLI predates this skill:
+compare `testlens --version` with the latest release on the
+[release page](https://github.com/testlens-app/cli/releases/latest) and tell
+the user if it needs an update. How to update depends on how the CLI was
+installed — see the
+[installation instructions](https://testlens.app/docs/features/cli). Do not
+update the installation unless the user asks for it.
+
 ## Check availability first
 
 The skill may trigger in any repository, but only repositories that run tests
@@ -25,13 +36,18 @@ through the `setup-testlens` GitHub Action have TestLens data. Probe with the
 cheapest command, from the clone (or with an explicit `--repo`):
 
 ```sh
-testlens statistics flakiness --mode CLI --token "$(gh auth token)"
+GH_TOKEN="$(gh auth token)" testlens statistics flakiness --mode CLI
 ```
 
 - `Repository not found` — the repository has no TestLens data (or the token
-  lacks access, which the CLI cannot distinguish). Do not use testlens here;
-  fall back to the GitHub Actions logs, e.g. via `gh run view --log-failed`.
-- `No flaky or failing tests.` — data is available, nothing is flaky.
+  lacks access, which the CLI cannot distinguish). If the repository is a
+  fork, retry against its upstream (`gh repo view <owner/repo> --json
+  isFork,parent`): a fork has no TestLens data of its own, its upstream
+  usually does. Otherwise, do not use testlens here; fall back to the GitHub
+  Actions logs, e.g. via `gh run view --log-failed`.
+- `No flaky or failing tests.` — nothing is flaky or failing. Also returned
+  when the repository was just onboarded and its workflows do not run
+  `setup-testlens` yet, so this does not prove that data was collected.
 - A ranked list — data is available, and these are the flakiest tests.
 
 Note that `Pull request not found` from `testlens pr` is ambiguous: the
@@ -46,10 +62,10 @@ whose builds ran no tests.
 |---|---|
 | `--mode CLI` | Plain text on stdout. Without it, the CLI starts a full-screen interactive TUI when the session has a terminal, which hangs. Always pass this. |
 | `--repo owner/repo` | Repository to query, e.g. `junit-team/junit-framework`. Defaults to the `origin` remote of the current directory. |
-| `--token "$(gh auth token)"` | GitHub token with read access to the repository. Falls back to `$GITHUB_TOKEN`, then `$GH_TOKEN`. |
+| `--token <token>` | GitHub token with read access to the repository. Defaults to `$GITHUB_TOKEN`, then `$GH_TOKEN`. Prefer the environment variable: a token passed as `--token` is exposed in the process list. |
 
 ```sh
-testlens pr 42 --repo junit-team/junit-framework --mode CLI --token "$(gh auth token)"
+GH_TOKEN="$(gh auth token)" testlens pr 42 --repo junit-team/junit-framework --mode CLI
 ```
 
 ## Workflows
@@ -129,6 +145,11 @@ Shows the tests that failed on the pull request's head commit (or on
 - Each execution: outcome, time range with duration, URL of the job log, the
   environment (`OS · arch · Java version`), the expected (`-`) vs actual (`+`)
   diff, and the stack trace.
+- `Commit: <sha>`: the commit the listed tests belong to. Same as the head
+  sha unless `--sha` is passed.
+- `No failed or flaky tests.` when nothing failed on that commit. This is an
+  empty result, not an error; check the `Jobs:` line to see whether the run
+  is complete.
 
 ### `testlens statistics flakiness` — ranked flaky tests of a branch
 
@@ -139,7 +160,7 @@ line's branch separately — flakiness is per branch. The severity icon is the
 percentage of builds in which the
 test's outcome flipped after retries: 🟡 under 5%, 🟠 5–10%, 🔴 10% or more.
 Each entry's meta line carries the work unit, the job,
-`flaky <flipped>/<builds> (<percent>%)`, the number of builds that failed
+`flaky <flipped>/<executions> (<percent>%)`, the number of builds that failed
 outright, and the internal `test <id>` for the drill-down commands. Empty
 output prints `No flaky or failing tests.` Tests that consistently fail and
 never pass are absent from this ranking — it ranks flakiness, not breakage.

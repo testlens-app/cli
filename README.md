@@ -22,6 +22,13 @@ git clone https://github.com/testlens-app/cli
 cp -r cli/skills/testlens ~/.claude/skills/testlens
 ```
 
+With GitHub CLI 2.90 or later, `gh skill install` does this for a range of
+agents:
+
+```sh
+gh skill install testlens-app/cli testlens --agent claude-code --scope user
+```
+
 ## Build from Source
 
 Requirements:
