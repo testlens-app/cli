@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
+issuer: https://token.actions.githubusercontent.com
+subject_pattern: "repo:testlens-app@196042142/cli@1397857790:ref:refs/tags/v.+"
+permissions:
+  contents: write
+  pull_requests: write
