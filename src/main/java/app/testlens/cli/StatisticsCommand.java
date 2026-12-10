@@ -2,6 +2,7 @@
 package app.testlens.cli;
 
 import static app.testlens.cli.CommandSupport.apiClient;
+import static app.testlens.cli.CommandSupport.printMoreExist;
 import static app.testlens.cli.CommandSupport.resolveRepo;
 import static app.testlens.cli.util.Console.clearProgress;
 import static app.testlens.cli.util.Console.showProgress;
@@ -83,7 +84,9 @@ public class StatisticsCommand {
                 var api = new StatisticsApi(apiClient);
                 var tui = modeOption.useTui();
                 showProgress(out, ansi, "Fetching statistics...");
-                var statistics = api.getFlakinessStatistics(owner, repoName, branch, null, null);
+                var response = api.getFlakinessStatisticsWithHttpInfo(owner, repoName, branch, null, null);
+                var statistics =
+                    response.getData() == null ? List.<FlakinessStatisticResponse>of() : response.getData();
                 clearProgress(out, ansi);
                 // without --branch, the server reports on the default branch, which is named in the statistics
                 var shownBranch = branch != null
@@ -93,6 +96,13 @@ public class StatisticsCommand {
                     StatisticsTui.run(new TestsApi(apiClient), owner, repoName, shownBranch, statistics);
                 } else {
                     printStatistics(out, ansi, shownBranch, statistics);
+                    printMoreExist(
+                        out,
+                        ExecutionsLoader.hasRelNext(response.getHeaders()),
+                        statistics.size(),
+                        "entries",
+                        "They are the flakiest."
+                    );
                 }
                 return 0;
             } catch (ApiException e) {

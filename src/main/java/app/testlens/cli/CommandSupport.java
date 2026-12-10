@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 
 import app.testlens.cli.client.ApiClient;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -51,6 +52,14 @@ public final class CommandSupport {
         return (branch == null ? "" : " · branch " + branch)
             + (workUnit == null ? "" : " · project/task " + workUnit)
             + (job == null ? "" : " · job " + job);
+    }
+
+    /** Says that only the first page was printed, so that readers (agents in particular) do not take it as complete. */
+    static void printMoreExist(PrintWriter out, boolean hasMore, int shown, String noun, String advice) {
+        if (hasMore) {
+            out.println();
+            out.println("Showing the first " + shown + " " + noun + "; more exist. " + advice);
+        }
     }
 
     /** Display name of a test, skipping the first display name which denotes the test engine. */

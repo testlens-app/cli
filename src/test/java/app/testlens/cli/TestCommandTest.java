@@ -239,6 +239,38 @@ class TestCommandTest {
     }
 
     @Test
+    void says_when_more_search_results_exist() {
+        wireMock.stubFor(
+            get(urlPathEqualTo(TESTS_PATH)).willReturn(
+                json(List.of(testResponse())).withHeader("Link", "<https://api.example/next?page=2>; rel=\"next\"")
+            )
+        );
+
+        var result =
+            run("test", "--repo", REPO, "--token", "good", "--query", "connects", "--base-url", wireMock.baseUrl());
+
+        assertThat(result.stdout()).endsWith("\n\nShowing the first 1 tests; more exist. Refine the search.\n");
+    }
+
+    @Test
+    void says_when_more_executions_exist() {
+        wireMock.stubFor(get(TEST_PATH).willReturn(json(testResponse())));
+        wireMock.stubFor(
+            get(urlPathEqualTo(EXECUTIONS_PATH)).willReturn(
+                json(List.of(failedExecution(true)))
+                    .withHeader("Link", "<https://api.example/next?page=2>; rel=\"next\"")
+            )
+        );
+
+        var result =
+            run("test", "1729", "--repo", REPO, "--token", "good", "--mode=cli", "--base-url", wireMock.baseUrl());
+
+        assertThat(result.stdout()).endsWith(
+            "\n\nShowing the first 1 executions; more exist. Narrow with --branch, --task or --job.\n"
+        );
+    }
+
+    @Test
     void prints_search_results_by_unique_id() {
         stubSearch("uniqueId", UNIQUE_ID);
 
