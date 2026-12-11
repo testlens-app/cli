@@ -22,7 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version-file: gradle/java-version.txt
-      - uses: gradle/actions/setup-gradle@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           build-scan-terms-of-use-url: https://gradle.com/terms-of-service
           build-scan-terms-of-use-agree: yes
@@ -62,7 +62,7 @@ jobs:
           distribution: graalvm-community
           version: 25.6.5.1
       - uses: ./.github/actions/block-emudhra-certs
-      - uses: gradle/actions/setup-gradle@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           build-scan-terms-of-use-url: https://gradle.com/terms-of-service
           build-scan-terms-of-use-agree: yes
@@ -92,7 +92,7 @@ jobs:
           distribution: temurin
           java-version-file: gradle/java-version.txt
       - name: Generate and submit dependency graph
-        uses: gradle/actions/dependency-submission@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           build-scan-terms-of-use-url: https://gradle.com/terms-of-service
           build-scan-terms-of-use-agree: yes
