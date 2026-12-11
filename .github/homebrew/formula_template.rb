@@ -1,4 +1,4 @@
-# Homebrew formula template; rendered to Formula/testlens.rb at release time.
+# Generated from .github/homebrew/formula_template.rb; edit the template, not this file.
 class Testlens < Formula
   desc "CLI for analysing test executions and flaky tests"
   homepage "https://testlens.app"
