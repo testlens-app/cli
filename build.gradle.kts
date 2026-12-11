@@ -14,7 +14,7 @@ plugins {
  *     - commit message: "chore: use next snapshot version"
  * 5. Push everything by running `git push --follow-tags`
  */
-version = "1.2.0"
+version = "1.2.1-SNAPSHOT"
 
 dependencies {
     implementation(libs.diffUtils)
