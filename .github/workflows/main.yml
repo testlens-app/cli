@@ -15,9 +15,46 @@ permissions: {}
 
 jobs:
 
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-slim
+    outputs:
+      gradle: ${{ steps.filter.outputs.gradle }}
+      repo-checks: ${{ steps.filter.outputs.repo-checks }}
+    permissions:
+      pull-requests: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'pull_request'
+        with:
+          fetch-depth: 1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            gradle:
+              - '.github/actions/block-emudhra-certs/**'
+              - '.github/actions/open-test-reporting/**'
+              - '.github/workflows/_gradle.yml'
+              - 'gradle*'
+              - '**/*.gradle.kts'
+              - 'gradle/**'
+              - 'src/**'
+              - 'specs/**'
+            repo-checks:
+              - '.github/actions/**'
+              - '.github/workflows/**'
+              - '.github/actionlint.yaml'
+              - 'flake.*'
+              - '*.nix'
+              - 'packages/**'
+              - 'skills/**'
+
   repo-checks:
     name: Repository Checks
-    if: github.event_name != 'push'
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.repo-checks == 'true'
     uses: ./.github/workflows/_checks-repository.yml
     permissions:
       contents: read
@@ -25,6 +62,8 @@ jobs:
 
   gradle:
     name: Gradle
+    needs: changes
+    if: needs.changes.outputs.gradle == 'true'
     uses: ./.github/workflows/_gradle.yml
     secrets: inherit
     permissions:
@@ -33,7 +72,7 @@ jobs:
   status:
     name: Status
     needs:
-      [repo-checks, gradle]
+      [changes, repo-checks, gradle]
     if: always()
     runs-on: ubuntu-slim
     steps:
