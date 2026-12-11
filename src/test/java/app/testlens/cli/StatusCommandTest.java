@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import picocli.CommandLine.Help.Ansi;
 
 class StatusCommandTest {
 
@@ -114,6 +115,32 @@ class StatusCommandTest {
         assertThat(result.stdout().lines()).containsExactly(
             "acme/widgets: active",
             "TestLens has been receiving test data since 2026-07-22."
+        );
+    }
+
+    @Test
+    void styles_output_on_a_terminal() {
+        wireMock.stubFor(get(STATUS_PATH).willReturn(okJson("""
+                                                            { "status": "awaiting_data" }
+                                                            """)));
+
+        var result = run(
+            Ansi.ON,
+            "status",
+            "--repo",
+            "acme/widgets",
+            "--token",
+            "good",
+            "--base-url",
+            wireMock.baseUrl()
+        );
+
+        var docs = "https://testlens.app/docs/introduction/prerequisites/";
+        assertThat(result.stdout().replace("\u001B", "<esc>").lines()).containsExactly(
+            "🟡 <esc>[1macme/widgets<esc>[0m: <esc>[1m<esc>[33mawaiting data<esc>[0m",
+            "The TestLens app is installed, but no test data has arrived yet.",
+            "Add the testlens-app/setup-testlens action to your test workflows:",
+            "<esc>]8;;" + docs + "<esc>\\<esc>[4m" + docs + "<esc>[0m<esc>]8;;<esc>\\"
         );
     }
 
