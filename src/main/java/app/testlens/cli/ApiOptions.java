@@ -9,7 +9,8 @@ class ApiOptions {
 
     @Option(
         names = "--repo",
-        description = "Repository as owner/repo (defaults to the GitHub remote 'origin' of the current directory)"
+        description = "Repository as owner/repo (defaults to the GitHub remote when the directory has exactly one;"
+            + " with multiple remotes, to the default repository configured with 'gh repo set-default')"
     )
     @Nullable
     String repo;

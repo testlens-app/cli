@@ -56,13 +56,12 @@ public class StatusCommand implements Callable<Integer> {
             err.println("No GitHub token provided (use --token or set GITHUB_TOKEN)");
             return 2;
         }
-        var ownerAndRepo = resolveRepo(apiOptions.repo);
-        if (ownerAndRepo == null || ownerAndRepo.length != 2) {
-            err.println("Cannot determine repository (use --repo owner/repo)");
+        var ownerAndRepo = resolveRepo(apiOptions.repo, err);
+        if (ownerAndRepo.isEmpty()) {
             return 2;
         }
-        var owner = ownerAndRepo[0];
-        var repo = ownerAndRepo[1];
+        var owner = ownerAndRepo.get().owner();
+        var repo = ownerAndRepo.get().repo();
         try {
             var api = new StatusApi(apiClient(apiOptions.token, requireNonNull(apiOptions.baseUrl)));
             var status = api.getStatus(owner, repo);

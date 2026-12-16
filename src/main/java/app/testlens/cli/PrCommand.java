@@ -24,6 +24,7 @@ import app.testlens.cli.util.TextDiff;
 import app.testlens.cli.util.TimeFormat;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -71,11 +72,12 @@ public class PrCommand implements Callable<Integer> {
             err.println("No GitHub token provided (use --token or set GITHUB_TOKEN)");
             return 2;
         }
-        var ownerAndRepo = resolveRepo(apiOptions.repo);
-        if (ownerAndRepo == null || ownerAndRepo.length != 2) {
-            err.println("Cannot determine repository (use --repo owner/repo)");
+        var ownerAndRepo = resolveRepo(apiOptions.repo, err);
+        if (ownerAndRepo.isEmpty()) {
             return 2;
         }
+        var owner = ownerAndRepo.get().owner();
+        var repoName = ownerAndRepo.get().repo();
         var apiClient = new ApiClient();
         apiClient.updateBaseUri(requireNonNull(apiOptions.baseUrl));
         apiClient.setRequestInterceptor(request -> request.header("Authorization", "Bearer " + apiOptions.token));
@@ -84,16 +86,16 @@ public class PrCommand implements Callable<Integer> {
         try {
             var tui = modeOption.useTui();
             showProgress(out, ansi, "Fetching pull request...");
-            var pr = api.getPullRequest(ownerAndRepo[0], ownerAndRepo[1], number);
+            var pr = api.getPullRequest(owner, repoName, number);
             clearProgress(out, ansi);
-            var prUrl = "https://github.com/" + ownerAndRepo[0] + "/" + ownerAndRepo[1] + "/pull/" + pr.getNumber();
+            var prUrl = "https://github.com/" + owner + "/" + repoName + "/pull/" + pr.getNumber();
             if (!tui) {
                 printPullRequest(out, ansi, pr, prUrl);
                 out.println();
             }
             showProgress(out, ansi, "Fetching tests...");
             var tests =
-                api.getPullRequestTests(ownerAndRepo[0], ownerAndRepo[1], number, sha != null ? sha : pr.getHeadSha());
+                api.getPullRequestTests(owner, repoName, number, sha != null ? sha : pr.getHeadSha());
             clearProgress(out, ansi);
             if (tui) {
                 PrTui.run(pr, tests);
@@ -120,7 +122,7 @@ public class PrCommand implements Callable<Integer> {
         return String.join(" > ", displayNames.subList(Math.min(1, displayNames.size()), displayNames.size()));
     }
 
-    static String @Nullable [] parseRemote(@Nullable String url) {
+    static Optional<OwnerAndRepo> parseRemote(String url) {
         return CommandSupport.parseRemote(url);
     }
 
