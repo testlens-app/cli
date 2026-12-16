@@ -22,11 +22,16 @@ git clone https://github.com/testlens-app/cli
 cp -r cli/skills/testlens ~/.claude/skills/testlens
 ```
 
-With GitHub CLI 2.90 or later, `gh skill install` does this for a range of
-agents:
+Using the [GitHub CLI](https://cli.github.com/manual/gh_skill_install):
 
 ```sh
-gh skill install testlens-app/cli testlens --agent claude-code --scope user
+gh skill install testlens-app/cli testlens
+```
+
+Using the [skills CLI](https://github.com/vercel-labs/skills):
+
+```sh
+npx skills add testlens-app/cli --skill testlens
 ```
 
 ## Build from Source
