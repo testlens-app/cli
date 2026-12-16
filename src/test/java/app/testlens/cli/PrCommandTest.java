@@ -231,12 +231,12 @@ class PrCommandTest {
         }
     )
     void parses_github_remotes(String url) {
-        assertThat(PrCommand.parseRemote(url)).containsExactly("some-org", "some-repo");
+        assertThat(PrCommand.parseRemote(url)).contains(new OwnerAndRepo("some-org", "some-repo"));
     }
 
     @Test
     void ignores_non_github_remotes() {
-        assertThat(PrCommand.parseRemote("https://gitlab.com/some-org/some-repo.git")).isNull();
+        assertThat(PrCommand.parseRemote("https://gitlab.com/some-org/some-repo.git")).isEmpty();
     }
 
     private static String withReadableAnsiCodes(String text) {

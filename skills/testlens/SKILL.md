@@ -92,7 +92,7 @@ tests.
 | Option | Purpose |
 |---|---|
 | `--mode CLI` | Plain text on stdout. Without it, the CLI starts a full-screen interactive TUI when the session has a terminal, which hangs. Always pass this — except for `status`, which has no `--mode` and always prints plain text. |
-| `--repo owner/repo` | Repository to query, e.g. `junit-team/junit-framework`. Defaults to the `origin` remote of the current directory. In a fork, that is the fork. Pass the upstream (see "Check availability first"). |
+| `--repo owner/repo` | Repository to query, e.g. `junit-team/junit-framework`. Defaults to the single git remote of the current directory. With multiple remotes, `--repo` defaults to the repository configured with `gh repo set-default`. In a fork, that is the fork. Pass the upstream (see "Check availability first"). |
 | `--token <token>` | GitHub token with read access to the repository. Defaults to `$GITHUB_TOKEN`, then `$GH_TOKEN`. Do not pass the token as a flag from an agent: the value lands in the conversation and in the process list. Give the token to the CLI through the environment only. |
 
 ```sh
