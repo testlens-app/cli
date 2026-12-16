@@ -34,7 +34,6 @@ jobs:
         with:
           filters: |
             gradle:
-              - '.github/actions/block-emudhra-certs/**'
               - '.github/actions/open-test-reporting/**'
               - '.github/workflows/_gradle.yml'
               - 'gradle*'
